@@ -1,0 +1,5 @@
+import { ArrowUpRight, MoreHorizontal } from "lucide-react";
+import type { Incident } from "../types";
+export default function IncidentTable({ items, onSelect }: { items: Incident[]; onSelect: (incident: Incident) => void }) {
+  return <div className="table-wrap"><table className="incident-table"><thead><tr><th>INCIDENT</th><th>SERVICE</th><th>SEVERITY</th><th>STATUS</th><th>ASSIGNEE</th><th>CREATED</th><th></th></tr></thead><tbody>{items.map(item => <tr key={item.id} onClick={() => onSelect(item)} className="clickable-row"><td><div className="incident-title"><b>{item.title}</b><small>{item.id}</small></div></td><td><span className="service-name">{item.service}</span></td><td><span className={`severity severity-${item.severity.toLowerCase()}`}><i/>{item.severity}</span></td><td><span className={`status status-${item.status.toLowerCase()}`}>{item.status}</span></td><td><div className="assignee"><div className="avatar avatar-small">{item.initials}</div>{item.assignee}</div></td><td className="muted-cell">{item.time}</td><td><button className="row-action" aria-label={`Open ${item.id}`}><ArrowUpRight size={15}/></button></td></tr>)}</tbody></table></div>;
+}

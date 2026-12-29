@@ -1,0 +1,45 @@
+import { useMemo, useState } from "react";
+import { Activity, AlertCircle, ArrowUpRight, CheckCircle2, Clock3, Filter, Plus, Server, ShieldCheck, TrendingUp, Zap } from "lucide-react";
+import { Area, AreaChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import Sidebar from "./components/Sidebar";
+import Topbar from "./components/Topbar";
+import StatCard from "./components/StatCard";
+import IncidentTable from "./components/IncidentTable";
+import IncidentDrawer from "./components/IncidentDrawer";
+import { incidents as seedIncidents, services, traffic } from "./data";
+import type { Incident } from "./types";
+
+export default function App() {
+  const [active, setActive] = useState("Dashboard");
+  const [items, setItems] = useState(seedIncidents);
+  const [selected, setSelected] = useState<Incident | null>(null);
+  const [filter, setFilter] = useState("All");
+  const [showCreate, setShowCreate] = useState(false);
+  const [query, setQuery] = useState("");
+  const filtered = useMemo(() => items.filter(i => (filter === "All" || i.status === filter) && `${i.title} ${i.id} ${i.service}`.toLowerCase().includes(query.toLowerCase())), [items, filter, query]);
+  const resolve = (id: string) => { setItems(prev => prev.map(i => i.id === id ? { ...i, status: "Resolved" } : i)); setSelected(null); };
+  const pageTitle = active === "Dashboard" ? "Dashboard" : active;
+
+  return <div className="app-shell"><Sidebar active={active} onNavigate={setActive}/><main className="main-area"><Topbar title={pageTitle}/>
+    <div className="page-content">
+      <div className="page-heading"><div><div className="eyebrow">TUESDAY, DECEMBER 29, 2026 <span className="live-dot"/> LIVE OVERVIEW</div><h1>{active === "Dashboard" ? "Good afternoon, Unnati" : active}</h1><p>Here's what's happening across your infrastructure today.</p></div><div className="heading-actions"><button className="button button-secondary"><Clock3 size={15}/> Last 24 hours</button><button className="button button-primary" onClick={() => setShowCreate(true)}><Plus size={16}/> Create incident</button></div></div>
+      {active !== "Dashboard" && <div className="module-notice"><Activity size={18}/><div><b>{active} workspace</b><p>This module is scaffolded in the application shell. The dashboard and incident workflow are interactive; additional module views are next in the build sequence.</p></div></div>}
+      <section className="stats-grid">
+        <StatCard label="Active incidents" value={String(items.filter(i => i.status !== "Resolved").length).padStart(2, "0")} change="↑ 2" note="vs. yesterday" icon={AlertCircle} tone="tone-red"/>
+        <StatCard label="Service availability" value="99.96%" change="↑ 0.04%" note="vs. last 7 days" icon={ShieldCheck} tone="tone-green"/>
+        <StatCard label="Mean time to resolve" value="24m 18s" change="↓ 12%" note="vs. last month" icon={Clock3} tone="tone-blue"/>
+        <StatCard label="Services operational" value="4 / 6" change="66.7%" note="2 degraded" icon={Server} tone="tone-violet"/>
+      </section>
+      <section className="dashboard-grid">
+        <div className="panel traffic-panel"><div className="panel-heading"><div><h2>Request volume</h2><p>Traffic and error rate across all services</p></div><button className="subtle-select">Last 10 hours <ArrowUpRight size={13}/></button></div><div className="chart-legend"><span><i className="legend-blue"/> Requests (k/min)</span><span><i className="legend-red"/> Errors</span></div><div className="chart-area"><ResponsiveContainer width="100%" height="100%"><AreaChart data={traffic} margin={{ top: 8, right: 8, left: -20, bottom: 0 }}><defs><linearGradient id="requestsFill" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor="#8b7cff" stopOpacity={0.25}/><stop offset="95%" stopColor="#8b7cff" stopOpacity={0}/></linearGradient></defs><CartesianGrid stroke="#202a3b" strokeDasharray="3 5" vertical={false}/><XAxis dataKey="time" axisLine={false} tickLine={false} tick={{ fill: "#77839a", fontSize: 11 }}/><YAxis axisLine={false} tickLine={false} tick={{ fill: "#77839a", fontSize: 11 }}/><Tooltip contentStyle={{ background: "#111827", border: "1px solid #293448", borderRadius: 10, color: "#e8edf7" }}/><Area type="monotone" dataKey="requests" stroke="#8b7cff" strokeWidth={2.5} fill="url(#requestsFill)"/><Area type="monotone" dataKey="errors" stroke="#f06b75" strokeWidth={2} fill="transparent"/></AreaChart></ResponsiveContainer></div></div>
+        <div className="panel health-panel"><div className="panel-heading"><div><h2>Service health</h2><p>Current operational status</p></div><button className="icon-button"><ArrowUpRight size={16}/></button></div><div className="health-summary"><div className="health-ring"><div><b>4/6</b><small>Healthy</small></div></div><div className="health-key"><span><i className="key-green"/> Operational <b>4</b></span><span><i className="key-orange"/> Degraded <b>2</b></span><span><i className="key-red"/> Outage <b>0</b></span></div></div><div className="health-footer"><span><span className="live-dot"/> Live checks enabled</span><b>Updated just now</b></div></div>
+      </section>
+      <section className="panel services-panel"><div className="panel-heading"><div><h2>Services</h2><p>Health and performance of your critical services</p></div><button className="text-button" onClick={() => setActive("Services")}>View all services <ArrowUpRight size={14}/></button></div><div className="service-grid">{services.slice(0, 4).map(s => <div className="service-card" key={s.name}><div className="service-card-top"><div className={`service-symbol ${s.color}`}><Activity size={17}/></div><span className={`service-status ${s.status.toLowerCase()}`}><i/>{s.status}</span></div><b>{s.name}</b><small>{s.team} team</small><div className="service-metrics"><div><small>Uptime</small><b>{s.uptime}</b></div><div><small>Latency</small><b>{s.latency}</b></div></div></div>)}</div></section>
+      <section className="panel incidents-panel"><div className="panel-heading incidents-heading"><div><h2>Recent incidents <span className="count-pill">{items.filter(i => i.status !== "Resolved").length} active</span></h2><p>Track, triage and resolve service disruptions</p></div><button className="text-button" onClick={() => setActive("Incidents")}>All incidents <ArrowUpRight size={14}/></button></div><div className="table-toolbar"><div className="filter-tabs">{["All", "Investigating", "Identified", "Monitoring", "Resolved"].map(f => <button key={f} className={filter === f ? "selected" : ""} onClick={() => setFilter(f)}>{f}</button>)}</div><div className="table-tools"><input aria-label="Search incidents" placeholder="Search incidents..." value={query} onChange={e => setQuery(e.target.value)}/><button className="filter-button"><Filter size={14}/> Filter</button></div></div><IncidentTable items={filtered.slice(0, 5)} onSelect={setSelected}/></section>
+      <footer className="page-footer"><span>PulseOps Platform <b>v1.0.0</b></span><span><i className="live-dot"/> All systems operational <span className="footer-divider">·</span> Data refreshes every 30 seconds</span></footer>
+    </div>
+  </main>
+  {selected && <IncidentDrawer incident={selected} onClose={() => setSelected(null)} onResolve={resolve}/>}
+  {showCreate && <div className="drawer-backdrop" onMouseDown={() => setShowCreate(false)}><div className="create-modal" onMouseDown={e => e.stopPropagation()}><div className="modal-head"><div><span className="eyebrow">INCIDENT RESPONSE</span><h2>Create an incident</h2></div><button className="icon-button" onClick={() => setShowCreate(false)}>×</button></div><form onSubmit={e => { e.preventDefault(); const form = new FormData(e.currentTarget); const title = String(form.get("title")); const service = String(form.get("service")); const severity = String(form.get("severity")) as Incident["severity"]; setItems(prev => [{ id: `INC-${2850 + prev.length}`, title, service, severity, status: "Investigating", assignee: "Unnati Tyagi", initials: "UT", time: "Just now", duration: "0m", description: "New incident created from the PulseOps console." }, ...prev]); setShowCreate(false); }}><label>Incident title<input name="title" required placeholder="e.g. Elevated error rate in checkout"/></label><label>Impacted service<select name="service"><option>Checkout API</option><option>Payment Service</option><option>API Gateway</option><option>User API</option><option>Search Platform</option><option>Async Workers</option></select></label><label>Severity<select name="severity"><option>Critical</option><option>High</option><option>Medium</option><option>Low</option></select></label><div className="modal-actions"><button type="button" className="button button-secondary" onClick={() => setShowCreate(false)}>Cancel</button><button type="submit" className="button button-primary"><Plus size={15}/> Create incident</button></div></form></div></div>}
+  </div>;
+}
